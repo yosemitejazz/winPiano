@@ -40,7 +40,7 @@ public class WinPianoApp: SwiftApplication {
         }
         mainWindow.sizeToContent()
         try? mainWindow.window.activate()
-        if let hwnd = mainWindow.hwnd { SystemMenu.install(hwnd); AppIcon.apply(hwnd) }
+        if let hwnd = mainWindow.hwnd { SystemMenu.install(hwnd); AppIcon.apply(hwnd); MIDIInput.target = hwnd }
         KeyRouter.mainWindow = mainWindow.hwnd
         KeyRouter.piano = piano
     }
@@ -81,7 +81,7 @@ enum KeyRouter {
             repeat {
                 time = Foundation.RunLoop.main.limitDate(forMode: .default)
             } while time != nil && time!.timeIntervalSinceNow <= 0
-            let wait = time.map { DWORD(max(0, min(1000, $0.timeIntervalSinceNow * 1000))) } ?? DWORD(INFINITE)
+            let wait = time.map { DWORD(max(0, min(16, $0.timeIntervalSinceNow * 1000))) } ?? 16   // wake often enough for main-queue work, which posts no window message
             _ = MsgWaitForMultipleObjects(0, nil, false, wait, DWORD(QS_ALLINPUT))
         }
     }
@@ -124,6 +124,7 @@ enum SystemMenu {
     static let reset: UINT_PTR = 0x1030
 
     private static let proc: SUBCLASSPROC = { hwnd, msg, wParam, lParam, _, _ in
+        if msg == MIDIInput.message { MIDIInput.deliver(wParam); return 0 }
         if msg == UINT(WM_SYSCOMMAND) {
             switch UINT_PTR(wParam) & 0xFFF0 {
             case about: WinPianoApp.shared.openAbout(); return 0

@@ -100,7 +100,11 @@ final class MainWindow {
         setName(fontBox, "Soundfont")
         let load = button("Load...") { [unowned self] in self.chooseSoundFont() }
 
-        let g = grid(columns: [nil, -1, nil, nil, nil, nil, nil], spacing: 10)
+        let gear = button(glyph(0xE713, size: 16)) { WinPianoApp.shared.openSettings() }
+        setName(gear, "Settings")
+        setTip(gear, "Settings (Ctrl+,)")
+
+        let g = grid(columns: [nil, -1, nil, nil, nil, nil, nil, nil], spacing: 10)
         g.height = 32
         place(logo, in: g, column: 0)
         place(scales.picker.button, in: g, column: 2)
@@ -108,7 +112,8 @@ final class MainWindow {
         place(fontBox, in: g, column: 4)
         place(load, in: g, column: 5)
         place(instruments.picker.button, in: g, column: 6)
-        for e in [scales.picker.button, stepper, fontBox, load, instruments.picker.button] as [FrameworkElement] { e.verticalAlignment = .center }
+        place(gear, in: g, column: 7)
+        for e in [scales.picker.button, stepper, fontBox, load, instruments.picker.button, gear] as [FrameworkElement] { e.verticalAlignment = .center }
         return g
     }
 

@@ -23,9 +23,9 @@ foreach ($a in $Arch) {
     $triple = @{ x64 = 'x86_64-unknown-windows-msvc'; arm64 = 'aarch64-unknown-windows-msvc' }[$a]
     Write-Host "== $a: building"
     Push-Location $root
-    swift build -c release --triple $triple --static-swift-stdlib
+    swift build -c release --build-system native --triple $triple --static-swift-stdlib --scratch-path ".build-$a"
     if ($LASTEXITCODE) { throw "swift build failed for $a" }
-    $bin = (swift build -c release --triple $triple --static-swift-stdlib --show-bin-path).Trim()
+    $bin = (swift build -c release --build-system native --triple $triple --static-swift-stdlib --scratch-path ".build-$a" --show-bin-path).Trim()
     Pop-Location
 
     $stage = Join-Path $dist "stage-$a"

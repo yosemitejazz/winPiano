@@ -21,6 +21,7 @@ final class ListPicker {
     private let empty = TextBlock()
     private var firstMatch: String?
     private var selectedItem: ListViewItem?
+    private var selectedRow = 0
 
     var rows: (String) -> [Row] = { _ in [] }
     var onChoose: (String) -> Void = { _ in }
@@ -53,6 +54,7 @@ final class ListPicker {
         content.children.append(search); content.children.append(list); content.children.append(empty)
         flyout.content = content
         flyout.placement = .bottom
+        if let style = ListPicker.presenterStyle { flyout.flyoutPresenterStyle = style }
         button.flyout = flyout
 
         search.textChanged.addHandler { [weak self] _, _ in self?.reload() }
@@ -69,10 +71,25 @@ final class ListPicker {
             self.search.text = ""
             self.reload()
             _ = try? self.search.focus(.programmatic)
-            if let s = self.selectedItem { try? self.list.scrollIntoView(s, .leading) }
+            // Near the top the list stays put so the first group header shows.
+            if let s = self.selectedItem, self.selectedRow > 6 { try? self.list.scrollIntoView(s, .leading) }
         }
         flyout.closed.addHandler { [weak self] _, _ in self?.onOpenChanged(false) }
     }
+
+    // The flyout's own scroll viewer is turned off: only the list scrolls.
+    private static let presenterStyle: Style? = {
+        let xaml = """
+        <Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="FlyoutPresenter">
+          <Setter Property="ScrollViewer.VerticalScrollMode" Value="Disabled"/>
+          <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled"/>
+          <Setter Property="ScrollViewer.HorizontalScrollMode" Value="Disabled"/>
+          <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+          <Setter Property="MaxHeight" Value="10000"/>
+        </Style>
+        """
+        return (try? XamlReader.load(xaml)) as? Style
+    }()
 
     func setTitle(_ s: String, secondary: Bool = false) {
         title.text = s
@@ -120,6 +137,7 @@ final class ListPicker {
                 if selected {
                     place(glyph(0xE73E, size: 12), in: g, column: 1)
                     selectedItem = item
+                    selectedRow = Int(list.items.size)
                 }
                 item.content = g
                 item.tapped.addHandler { [weak self] _, _ in self?.choose(id) }
