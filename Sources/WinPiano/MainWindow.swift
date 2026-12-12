@@ -58,9 +58,21 @@ final class MainWindow {
         try? Grid.setRow(titleBar, 0)
         root.children.append(titleBar)
 
-        let content = stack(true, spacing: 14, [header(), controlsRow(), bannerView(), keyboard.view, footer])
-        content.margin = inset(18, 14, 18, 18)
-        content.verticalAlignment = .center
+        // The controls on top, then the keyboard filling the rest; the keyboard has the same 18 px gap on the
+        // left, right and bottom (the MIDI footer, when shown, goes between the keyboard and the bottom gap).
+        let top = stack(true, spacing: 14, [header(), controlsRow(), bannerView()])
+        let content = Grid()
+        for h in [GridLength(value: 1, gridUnitType: .auto), GridLength(value: 1, gridUnitType: .star), GridLength(value: 1, gridUnitType: .auto)] {
+            let r = RowDefinition(); r.height = h; content.rowDefinitions.append(r)
+        }
+        keyboard.view.margin = inset(0, 14, 0, 0)
+        footer.margin = inset(0, 8, 0, 0)
+        let rows: [FrameworkElement] = [top, keyboard.view, footer]
+        for (i, e) in rows.enumerated() {
+            try? Grid.setRow(e, Int32(i))
+            content.children.append(e)
+        }
+        content.margin = inset(18, 2, 18, 18)
         try? Grid.setRow(content, 1)
         root.children.append(content)
 
@@ -311,10 +323,10 @@ final class MainWindow {
     func sizeToContent() {
         guard let appWindow = window.appWindow, let hwnd else { return }
         let scale = Double(GetDpiForWindow(hwnd)) / 96.0
-        try? appWindow.resize(UWP.SizeInt32(width: Int32(1260 * scale), height: Int32(460 * scale)))
+        try? appWindow.resize(UWP.SizeInt32(width: Int32(1260 * scale), height: Int32(410 * scale)))
         if let presenter = appWindow.presenter as? OverlappedPresenter {
             presenter.preferredMinimumWidth = Int32(1200 * scale)
-            presenter.preferredMinimumHeight = Int32(440 * scale)
+            presenter.preferredMinimumHeight = Int32(350 * scale)
         }
     }
 }
