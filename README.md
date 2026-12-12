@@ -8,7 +8,7 @@ winPiano is a Windows port of [macPiano](https://github.com/yosemitejazz/macPian
 
 Get it from [Releases](https://github.com/yosemitejazz/winPiano/releases):
 
-- **winPiano-x.y.z-x64.msix / -arm64.msix**: installs like a Store app.
+- **winPiano-x.y.z-x64.msix / -arm64.msix**: installs like a Store app. It's signed with a self-signed certificate, so first install `winPiano.cer` (also in Releases) into **Local Machine > Trusted People**.
 - **winPiano-x.y.z-x64.zip / -arm64.zip**: portable. Unzip anywhere and run `winPiano.exe`.
 
 Requires Windows 10 1809 or later, and the [Windows App Runtime 1.8](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) (the portable version asks to install it if it's missing).
