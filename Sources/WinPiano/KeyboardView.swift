@@ -29,7 +29,7 @@ final class KeyboardView {
 
     init(piano: PianoEngine) {
         self.piano = piano
-        view.minHeight = 150
+        view.height = 210
         view.background = brush(rgb(0, 0, 0, 0))   // transparent but hit-testable
         view.children.append(canvas)
         setName(view, "Piano keyboard")

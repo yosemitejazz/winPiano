@@ -58,21 +58,13 @@ final class MainWindow {
         try? Grid.setRow(titleBar, 0)
         root.children.append(titleBar)
 
-        // The controls on top, then the keyboard filling the rest; the keyboard has the same 18 px gap on the
-        // left, right and bottom (the MIDI footer, when shown, goes between the keyboard and the bottom gap).
-        let top = stack(true, spacing: 14, [header(), controlsRow(), bannerView()])
-        let content = Grid()
-        for h in [GridLength(value: 1, gridUnitType: .auto), GridLength(value: 1, gridUnitType: .star), GridLength(value: 1, gridUnitType: .auto)] {
-            let r = RowDefinition(); r.height = h; content.rowDefinitions.append(r)
-        }
-        keyboard.view.margin = inset(0, 14, 0, 0)
-        footer.margin = inset(0, 8, 0, 0)
-        let rows: [FrameworkElement] = [top, keyboard.view, footer]
-        for (i, e) in rows.enumerated() {
-            try? Grid.setRow(e, Int32(i))
-            content.children.append(e)
-        }
+        // The keyboard keeps its height; the window is only resizable horizontally, and its height follows the
+        // content (it grows when the error banner or the MIDI footer shows). Same 18 px gap left, right and bottom.
+        let content = stack(true, spacing: 14, [header(), controlsRow(), bannerView(), keyboard.view, footer])
         content.margin = inset(18, 2, 18, 18)
+        content.verticalAlignment = .top
+        content.sizeChanged.addHandler { [weak self] _, _ in self?.fitHeight() }
+        self.content = content
         try? Grid.setRow(content, 1)
         root.children.append(content)
 
@@ -320,14 +312,32 @@ final class MainWindow {
 
     // MARK: Window size
 
+    private var content: StackPanel?
+
     func sizeToContent() {
         guard let appWindow = window.appWindow, let hwnd else { return }
         let scale = Double(GetDpiForWindow(hwnd)) / 96.0
-        try? appWindow.resize(UWP.SizeInt32(width: Int32(1260 * scale), height: Int32(410 * scale)))
+        try? appWindow.resize(UWP.SizeInt32(width: Int32(1260 * scale), height: appWindow.size.height))
         if let presenter = appWindow.presenter as? OverlappedPresenter {
             presenter.preferredMinimumWidth = Int32(1200 * scale)
-            presenter.preferredMinimumHeight = Int32(350 * scale)
         }
+        fitHeight()
+    }
+
+    // Height = title bar + content + margins, locked so only the width can be dragged.
+    private func fitHeight() {
+        guard let appWindow = window.appWindow, let content, let hwnd, content.actualHeight > 0 else { return }
+        let scale = Double(GetDpiForWindow(hwnd)) / 96.0
+        let client = Int32(((32 + content.actualHeight + 2 + 18) * scale).rounded(.up))
+        let frame = appWindow.size.height - appWindow.clientSize.height
+        let outer = client + frame
+        guard let presenter = appWindow.presenter as? OverlappedPresenter else { return }
+        if presenter.state == .maximized || appWindow.size.height == outer { return }
+        presenter.preferredMinimumHeight = nil
+        presenter.preferredMaximumHeight = nil
+        try? appWindow.resize(UWP.SizeInt32(width: appWindow.size.width, height: outer))
+        presenter.preferredMinimumHeight = outer
+        presenter.preferredMaximumHeight = outer
     }
 }
 
