@@ -234,6 +234,8 @@ final class MainWindow {
             fontBox.items.clear()
             fontIDs = [PianoEngine.builtInID]
             fontBox.items.append(PianoEngine.builtInName)
+            fontIDs.append(PianoEngine.microsoftGSID)
+            fontBox.items.append(PianoEngine.microsoftGSName)
             for e in piano.recentEntries {
                 fontIDs.append(e.id)
                 fontBox.items.append(e.name)

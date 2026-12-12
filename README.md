@@ -34,7 +34,7 @@ The keys follow Logic Pro's Musical Typing layout:
 
 ## Features
 
-- The built-in Microsoft GS Wavetable Synth, or any .sf2 soundfont (played with FluidSynth), with a searchable instrument list
+- A built-in General MIDI sound ([GeneralUser GS](https://www.schristiancollins.com/generaluser), played with FluidSynth), the Microsoft GS Wavetable Synth, or any .sf2 soundfont, with a searchable instrument list
 - Pitch bend range of 1 or 2 semitones
 - Transpose up to 12 semitones either way, A4 tuning from 400 to 480 Hz
 - Chord display in jazz notation

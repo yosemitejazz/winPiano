@@ -144,7 +144,9 @@ final class FluidSynth: SoundOutput {
         _ = setStr(settings, "audio.driver", "wasapi")
         if !device.isEmpty { _ = setStr(settings, "audio.wasapi.device", device) }
         _ = setNum(settings, "synth.gain", 0.5)
+        // Low latency: 2 periods of 256 frames is about 11 ms at 48 kHz (FluidSynth defaults to many more on Windows).
         _ = setInt(settings, "audio.period-size", 256)
+        _ = setInt(settings, "audio.periods", 2)
         synth = newSynth(settings)
         sfid = path.withCString { sfload(synth, $0, 1) }
         if sfid < 0 { close(); return nil }

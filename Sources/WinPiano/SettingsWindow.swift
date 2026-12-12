@@ -194,7 +194,7 @@ final class SettingsWindow {
 
         return page([
             section("Output", [row("Output device", output),
-                               note("Used for soundfonts. The built-in Microsoft GS Wavetable Synth always plays through the Windows default output device.")]),
+                               note("Used for the built-in sound and soundfonts. The Microsoft GS Wavetable Synth always plays through the Windows default output device.")]),
             section("MIDI input", midiRows),
             section("Soundfonts", [recents, clear]),
         ])

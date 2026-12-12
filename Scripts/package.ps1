@@ -36,11 +36,13 @@ foreach ($a in $Arch) {
     Get-ChildItem $bin -Directory -Filter '*.resources' | Copy-Item -Destination $stage -Recurse
     Copy-Item "$root\Vendor\WindowsAppSDK\$a\*.dll" $stage
     Copy-Item "$root\Vendor\FluidSynth\$a\*.dll" $stage
+    Copy-Item "$root\Vendor\GeneralUser-GS\GeneralUser-GS.sf2" $stage
     Copy-Item "$crtRoot\$a\Microsoft.VC143.CRT\*.dll" $stage
     Copy-Item "$root\LICENSE", "$root\THIRD-PARTY-NOTICES.md" $stage
     New-Item -ItemType Directory -Force "$stage\Licenses" | Out-Null
     Copy-Item "$root\Vendor\FluidSynth\LICENSE.txt" "$stage\Licenses\FluidSynth-LGPL-2.1.txt"
     Copy-Item "$root\Packaging\Licenses\*" "$stage\Licenses"
+    Copy-Item "$root\Vendor\GeneralUser-GS\LICENSE.txt" "$stage\Licenses\GeneralUser-GS.txt"
 
     # Portable zip
     $zip = Join-Path $dist "winPiano-$version-$a.zip"

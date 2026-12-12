@@ -26,7 +26,7 @@ final class AboutWindow {
             link("macPiano on GitHub", "https://github.com/yosemitejazz/macPiano"),
             link("Support me on Ko-fi", "https://ko-fi.com/yosemitejazz"),
         ])
-        let notice = caption("Sound: Microsoft GS Wavetable Synth, or FluidSynth (LGPL 2.1) for soundfonts.")
+        let notice = caption("Sound: GeneralUser GS by S. Christian Collins, played with FluidSynth (LGPL 2.1).")
         let content = stack(true, spacing: 10, [name, version, port, claude, links, notice])
         for e in [name, version, port, claude, links, notice] as [FrameworkElement] { e.horizontalAlignment = .center }
         for t in [port, claude, notice] { t.textWrapping = .wrap; t.textAlignment = .center }
