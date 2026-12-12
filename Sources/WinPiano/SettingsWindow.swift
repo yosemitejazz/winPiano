@@ -317,6 +317,14 @@ extension SettingsWindow {
         return image
     }
 
+    fileprivate func spinOffText() -> FrameworkElement {
+        let xaml = "<TextBlock xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" FontSize=\"12\">"
+            + "A spin-off of <Hyperlink NavigateUri=\"https://github.com/yosemitejazz/macPiano\">macPiano</Hyperlink></TextBlock>"
+        guard let text = (try? XamlReader.load(xaml)) as? TextBlock else { return caption("A spin-off of macPiano") }
+        text.foreground = brush(Theme.shared.secondaryText)
+        return text
+    }
+
     fileprivate func aboutTab() -> StackPanel {
         let icon = bundledImage("winPiano.png", width: 96)
         icon.height = 96
@@ -329,9 +337,15 @@ extension SettingsWindow {
         kofi.content = bundledImage(Theme.shared.isDark ? "kofi-dark.png" : "kofi-light.png", width: 220)
         kofi.navigateUri = Uri("https://ko-fi.com/yosemitejazz")
         kofi.padding = inset(0, 0, 0, 0)
-        kofi.margin = inset(0, 8, 0, 0)
         setName(kofi, "Support me on Ko-fi")
         setTip(kofi, "ko-fi.com/yosemitejazz")
+        let kofiNote = caption("Donations support the original project, macPiano.")
+        let support = stack(true, spacing: 2, [kofi, kofiNote])
+        for e in [kofi, kofiNote] as [FrameworkElement] { e.horizontalAlignment = .center }
+        support.margin = inset(0, 4, 0, 4)
+
+        // "A spin-off of macPiano", with macPiano linking to its repo.
+        let spinOff = spinOffText()
 
         let disclaimer = caption("winPiano is a for-fun project, so some things might not work as expected or might have bugs.")
         disclaimer.textWrapping = .wrap
@@ -342,10 +356,10 @@ extension SettingsWindow {
             icon, name,
             label("Version " + WinPianoCore.version),
             caption("Made using Claude"),
-            caption("A spin-off of macPiano"),
+            support,
+            spinOff,
             caption("winPiano won't be updated."),
             disclaimer,
-            kofi,
         ]
         for e in lines { e.horizontalAlignment = .center }
         let page = stack(true, spacing: 8, lines)
