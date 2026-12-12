@@ -6,7 +6,7 @@ import WinUI
 import WindowsFoundation
 import WinPianoCore
 
-// Settings: Audio and MIDI, Keyboard, Tuning, Appearance (tabs along the top, like macPiano's Settings window).
+// Settings: Audio and MIDI, Keyboard, Tuning, Appearance, About (tabs along the top, like macPiano's Settings window).
 final class SettingsWindow {
     private(set) var window: Window?
     private let piano: PianoEngine
@@ -23,8 +23,11 @@ final class SettingsWindow {
         }
     }
 
-    func open() {
-        if let window { try? window.activate(); return }
+    static let aboutTab = 4
+
+    func open(tab requested: Int? = nil) {
+        if let requested { tab = requested }
+        if let window { show(tab: tab); try? window.activate(); return }
         let w = Window()
         w.title = "winPiano Settings"
         w.systemBackdrop = MicaBackdrop()
@@ -33,7 +36,7 @@ final class SettingsWindow {
         nav.isBackButtonVisible = .collapsed
         nav.isPaneToggleButtonVisible = false
         if items.isEmpty {
-            for (i, t) in [("Audio and MIDI", 0xE8D6), ("Keyboard", 0xE765), ("Tuning", 0xE8EF), ("Appearance", 0xE790)].enumerated() {
+            for (i, t) in [("Audio and MIDI", 0xE8D6), ("Keyboard", 0xE765), ("Tuning", 0xE8EF), ("Appearance", 0xE790), ("About", 0xE946)].enumerated() {
                 let item = NavigationViewItem()
                 item.content = t.0
                 item.icon = glyph(UInt32(t.1), size: 16)
@@ -51,7 +54,7 @@ final class SettingsWindow {
         show(tab: tab)
         if let hwnd = HWND(bitPattern: UInt(w.appWindow.id.value)) {
             let scale = Double(GetDpiForWindow(hwnd)) / 96.0
-            try? w.appWindow.resize(UWP.SizeInt32(width: Int32(640 * scale), height: Int32(640 * scale)))
+            try? w.appWindow.resize(UWP.SizeInt32(width: Int32(760 * scale), height: Int32(640 * scale)))
         }
         AppIcon.apply(w)
         try? w.activate()
@@ -65,7 +68,8 @@ final class SettingsWindow {
         case 0: page = audioTab()
         case 1: page = keyboardTab()
         case 2: page = tuningTab()
-        default: page = appearanceTab()
+        case 3: page = appearanceTab()
+        default: page = aboutTab()
         }
         page.maxWidth = 640
         scroller.content = page
@@ -194,7 +198,7 @@ final class SettingsWindow {
 
         return page([
             section("Output", [row("Output device", output),
-                               note("Used for the built-in sound and soundfonts. The Microsoft GS Wavetable Synth always plays through the Windows default output device.")]),
+                               note("Used for the built-in sound and soundfonts.")]),
             section("MIDI input", midiRows),
             section("Soundfonts", [recents, clear]),
         ])
@@ -291,5 +295,34 @@ final class SettingsWindow {
                                          row("Major 7th symbol", major7),
                                          row("Middle C is called", middleC)]),
         ])
+    }
+}
+
+// MARK: - About
+
+extension SettingsWindow {
+    fileprivate func aboutTab() -> StackPanel {
+        let icon = Image()
+        icon.width = 96
+        icon.height = 96
+        let file = (AppPaths.exeDirectory + "\\winPiano.png").replacingOccurrences(of: "\\", with: "/")
+        if FileManager.default.fileExists(atPath: AppPaths.exeDirectory + "\\winPiano.png") {
+            icon.source = BitmapImage(Uri("file:///" + file))
+        }
+        setName(icon, "winPiano icon")
+        let name = label("winPiano", size: 28, weight: Weight.bold)
+        name.fontFamily = FontFamily("Segoe UI Variable Display")
+        let lines: [FrameworkElement] = [
+            icon, name,
+            label("Version " + WinPianoCore.version),
+            caption("Made using Claude"),
+            caption("A spin-off of macPiano"),
+            caption("winPiano won't be updated."),
+        ]
+        for e in lines { e.horizontalAlignment = .center }
+        let page = stack(true, spacing: 8, lines)
+        page.margin = inset(0, 32, 0, 0)
+        page.horizontalAlignment = .center
+        return page
     }
 }

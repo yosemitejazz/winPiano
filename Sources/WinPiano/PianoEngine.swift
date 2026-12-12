@@ -8,12 +8,9 @@ enum Change {
 
 // Audio, computer keyboard, mouse and MIDI. Main thread only.
 final class PianoEngine {
-    // The built-in sound is GeneralUser GS played by FluidSynth (low latency). The Microsoft GS Wavetable Synth
-    // is still offered, and used when FluidSynth or the bank is missing; it lags by 100 ms or more.
+    // The built-in sound is GeneralUser GS (next to the .exe), played by FluidSynth.
     static let builtInID = "builtin"
     static let builtInName = "GeneralUser GS (built in)"
-    static let microsoftGSID = "msgs"
-    static let microsoftGSName = "Microsoft GS Wavetable"
     static var builtInFontPath: String { AppPaths.exeDirectory + "\\GeneralUser-GS.sf2" }
 
     let settings = AppSettings()
@@ -37,8 +34,7 @@ final class PianoEngine {
     private(set) var activeNotes = Set<Int>()
     private(set) var presets: [Preset] = GM.presets
     private(set) var presetIndex = 0
-    private(set) var soundFontPath: String? = nil      // nil = a built-in sound (GeneralUser GS or Microsoft GS)
-    private(set) var usingMicrosoftGS = false
+    private(set) var soundFontPath: String? = nil      // nil = the built-in sound (GeneralUser GS)
     private(set) var statusMessage = ""
     private(set) var midiSources: [String] = []
     private(set) var midiDevices: [String] = []
@@ -67,7 +63,7 @@ final class PianoEngine {
         ChordNamer.name(notes: activeNotes.map { $0 + settings.transpose }, major7Style: settings.major7Style, sharps: sharps)
     }
     var currentPresetTitle: String { presetIndex < presets.count ? presets[presetIndex].title : "Instrument" }
-    var currentFontID: String { soundFontPath ?? (usingMicrosoftGS ? PianoEngine.microsoftGSID : PianoEngine.builtInID) }
+    var currentFontID: String { soundFontPath ?? PianoEngine.builtInID }
     var recentEntries: [(id: String, name: String)] {
         settings.recentFonts.filter { FileManager.default.fileExists(atPath: $0) }.map { ($0, Self.fileName($0)) }
     }
@@ -82,11 +78,7 @@ final class PianoEngine {
         settings.onChange = { [weak self] key in self?.settingChanged(key) }
         let path = settings.soundFontPath
         let preferred: (Int, Int, Int)? = settings.presetProgram >= 0 ? (settings.presetMSB, settings.presetLSB, settings.presetProgram) : nil
-        if path == PianoEngine.microsoftGSID {
-            openBank(nil, microsoftGS: true, preferred: preferred)
-        } else {
-            openBank(path.isEmpty || !FileManager.default.fileExists(atPath: path) ? nil : path, preferred: preferred)
-        }
+        openBank(path.isEmpty || !FileManager.default.fileExists(atPath: path) ? nil : path, preferred: preferred)
         connectMIDI()
         // WinMM has no device-change notification: look for plugged / unplugged keyboards every 2 seconds.
         let t = Timer(timeInterval: 2, repeats: true) { [weak self] _ in
@@ -103,7 +95,7 @@ final class PianoEngine {
         case "s.midiDisabled": connectMIDI()
         case "s.maxRecents":
             if settings.recentFonts.count > settings.maxRecents { settings.recentFonts = Array(settings.recentFonts.prefix(settings.maxRecents)) }
-        case "s.outputDevice": if !usingMicrosoftGS { openBank(soundFontPath, preferred: currentPresetKey) }
+        case "s.outputDevice": openBank(soundFontPath, preferred: currentPresetKey)
         default: break
         }
         // Saved state that no view shows as a setting.
@@ -120,7 +112,7 @@ final class PianoEngine {
     }
 
     // Opens a soundfont (nil = the built-in sound), reads its preset list, loads one preset.
-    func openBank(_ path: String?, microsoftGS: Bool = false, preferred: (Int, Int, Int)? = nil) {
+    func openBank(_ path: String?, preferred: (Int, Int, Int)? = nil) {
         releaseAllSounding()
         var list = GM.presets
         var message = ""
@@ -142,27 +134,17 @@ final class PianoEngine {
                 list = read
             }
         } else {
-            // Both built-in sounds use the General MIDI list (bank 0), like macPiano's built-in sound.
-            var builtIn: SoundOutput? = nil
-            if !microsoftGS {
-                output?.close()   // free the old FluidSynth before starting a new one
-                output = nil
-                let font = PianoEngine.builtInFontPath
-                if FluidSynth.isAvailable && FileManager.default.fileExists(atPath: font) {
-                    builtIn = FluidSynth(soundFont: font, device: settings.outputDevice)
-                }
-                if builtIn == nil { message = "Could not load the built-in sound; using the Microsoft GS Wavetable Synth" }
-            }
-            if let builtIn {
-                newOutput = builtIn
-                usingMicrosoftGS = false
+            // The built-in sound uses the General MIDI list (bank 0), like macPiano's built-in sound.
+            output?.close()   // free the old FluidSynth before starting a new one
+            output = nil
+            let font = PianoEngine.builtInFontPath
+            if FluidSynth.isAvailable && FileManager.default.fileExists(atPath: font) {
+                newOutput = FluidSynth(soundFont: font, device: settings.outputDevice)
             } else {
-                newOutput = WinMMSynth()
-                usingMicrosoftGS = true
-                if newOutput == nil { message = "Could not open the Microsoft GS Wavetable Synth" }
+                newOutput = nil
             }
+            if newOutput == nil { message = "Could not load the built-in sound (GeneralUser-GS.sf2 or FluidSynth is missing from the winPiano folder)" }
         }
-        if path != nil { usingMicrosoftGS = false }
         output?.close()
         output = newOutput
         presets = list
@@ -212,7 +194,7 @@ final class PianoEngine {
     }
 
     private func saveSelection() {
-        settings.soundFontPath = soundFontPath ?? (usingMicrosoftGS ? PianoEngine.microsoftGSID : "")
+        settings.soundFontPath = soundFontPath ?? ""
         if presetIndex < presets.count {
             let p = presets[presetIndex]
             settings.presetMSB = p.msb
@@ -226,7 +208,6 @@ final class PianoEngine {
     func openRecent(_ id: String) {
         if id == currentFontID { return }
         if id == PianoEngine.builtInID { useBuiltInSound(); return }
-        if id == PianoEngine.microsoftGSID { openBank(nil, microsoftGS: true, preferred: currentPresetKey); return }
         if FileManager.default.fileExists(atPath: id) {
             openBank(id)
         } else {

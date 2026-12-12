@@ -11,7 +11,6 @@ public class WinPianoApp: SwiftApplication {
     static var shared: WinPianoApp!
     private var piano: PianoEngine!
     private var mainWindow: MainWindow!
-    private let about = AboutWindow()
     private var settingsWindow: SettingsWindow!
 
     public required init() {
@@ -46,7 +45,7 @@ public class WinPianoApp: SwiftApplication {
     }
 
     func openSettings() { settingsWindow.open() }
-    func openAbout() { about.open() }
+    func openAbout() { settingsWindow.open(tab: SettingsWindow.aboutTab) }
     func resetInput() { piano.panic() }
 
     // The default WinUI run loop, with the piano's computer keys taken out before XAML sees them

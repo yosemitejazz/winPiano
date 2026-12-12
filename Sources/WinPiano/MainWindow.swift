@@ -33,7 +33,9 @@ final class MainWindow {
     private let banner = InfoBar()
     private let chooseAnother = Button()
     private let footer = caption("")
-    private let logo = TextBlock()
+    private let logoPath = Logo.make(height: 20)
+    private let logoText = TextBlock()
+    private var logo: FrameworkElement { logoPath ?? logoText }
 
     var hwnd: HWND? { HWND(bitPattern: UInt(window.appWindow.id.value)) }
 
@@ -75,10 +77,11 @@ final class MainWindow {
     // MARK: Layout
 
     private func header() -> FrameworkElement {
-        logo.text = "winPiano"
-        logo.fontSize = 22
-        logo.fontWeight = Weight.bold
-        logo.fontFamily = FontFamily("Segoe UI Variable Display")
+        // The wordmark; plain text only if the path data could not be parsed.
+        logoText.text = "winPiano"
+        logoText.fontSize = 22
+        logoText.fontWeight = Weight.bold
+        logoText.fontFamily = FontFamily("Segoe UI Variable Display")
         logo.verticalAlignment = .center
         setName(logo, "winPiano")
 
@@ -234,8 +237,6 @@ final class MainWindow {
             fontBox.items.clear()
             fontIDs = [PianoEngine.builtInID]
             fontBox.items.append(PianoEngine.builtInName)
-            fontIDs.append(PianoEngine.microsoftGSID)
-            fontBox.items.append(PianoEngine.microsoftGSName)
             for e in piano.recentEntries {
                 fontIDs.append(e.id)
                 fontBox.items.append(e.name)
@@ -281,7 +282,8 @@ final class MainWindow {
     }
 
     private func recolor() {
-        logo.foreground = brush(Theme.shared.logo)
+        logoPath?.fill = brush(Theme.shared.logo)
+        logoText.foreground = brush(Theme.shared.logo)
         chordBox.background = brush(Theme.shared.subtleFill)
         applyCaptionColors()
     }

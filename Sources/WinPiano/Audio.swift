@@ -2,7 +2,7 @@ import Foundation
 import WinSDK
 import WinPianoCore
 
-// Where the notes go: the built-in Microsoft GS Wavetable Synth (WinMM MIDI out) or FluidSynth with a soundfont.
+// Where the notes go: FluidSynth playing the built-in GeneralUser GS bank or a soundfont the user loads.
 protocol SoundOutput: AnyObject {
     func send(_ status: UInt8, _ d1: UInt8, _ d2: UInt8)
     func selectPreset(_ p: Preset) -> Bool
@@ -23,51 +23,6 @@ extension SoundOutput {
         controller(101, 0); controller(100, 1); controller(6, UInt8(fine >> 7)); controller(38, UInt8(fine & 0x7F))
         controller(101, 0); controller(100, 2); controller(6, UInt8(64 + t.semitones)); controller(38, 0)
         controller(101, 127); controller(100, 127)
-    }
-}
-
-// MARK: - Microsoft GS Wavetable Synth
-
-final class WinMMSynth: SoundOutput {
-    private var handle: HMIDIOUT?
-
-    static func deviceNames() -> [String] {
-        var names: [String] = []
-        for i in 0..<midiOutGetNumDevs() {
-            var caps = MIDIOUTCAPSW()
-            if midiOutGetDevCapsW(UINT_PTR(i), &caps, UINT(MemoryLayout<MIDIOUTCAPSW>.size)) == MMSYSERR_NOERROR {
-                names.append(withUnsafeBytes(of: caps.szPname) { String(decodingCString: $0.bindMemory(to: UInt16.self).baseAddress!, as: UTF16.self) })
-            }
-        }
-        return names
-    }
-
-    init?() {
-        // Prefer the GS Wavetable Synth; fall back to the MIDI mapper.
-        let names = WinMMSynth.deviceNames()
-        let id = names.firstIndex { $0.localizedCaseInsensitiveContains("GS Wavetable") }.map { UINT(truncatingIfNeeded: $0) } ?? UINT(bitPattern: -1)  // MIDI_MAPPER
-        var h: HMIDIOUT?
-        guard midiOutOpen(&h, id, 0, 0, DWORD(CALLBACK_NULL)) == MMSYSERR_NOERROR else { return nil }
-        handle = h
-    }
-
-    func send(_ status: UInt8, _ d1: UInt8, _ d2: UInt8) {
-        guard let handle else { return }
-        midiOutShortMsg(handle, DWORD(status) | (DWORD(d1) << 8) | (DWORD(d2) << 16))
-    }
-
-    func selectPreset(_ p: Preset) -> Bool {
-        controller(0, 0); controller(32, 0)
-        send(0xC0, UInt8(p.program & 0x7F), 0)
-        return true
-    }
-
-    func close() {
-        if let handle {
-            midiOutReset(handle)
-            midiOutClose(handle)
-        }
-        handle = nil
     }
 }
 
