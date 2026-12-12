@@ -37,7 +37,7 @@ foreach ($a in $Arch) {
     Copy-Item "$root\Vendor\WindowsAppSDK\$a\*.dll" $stage
     Copy-Item "$root\Vendor\FluidSynth\$a\*.dll" $stage
     Copy-Item "$root\Vendor\GeneralUser-GS\GeneralUser-GS.sf2" $stage
-    Copy-Item "$root\Assets\winPiano.png" $stage
+    Copy-Item "$root\Assets\winPiano.png", "$root\Assets\kofi-dark.png", "$root\Assets\kofi-light.png" $stage
     Copy-Item "$crtRoot\$a\Microsoft.VC143.CRT\*.dll" $stage
     Copy-Item "$root\LICENSE", "$root\THIRD-PARTY-NOTICES.md" $stage
     New-Item -ItemType Directory -Force "$stage\Licenses" | Out-Null

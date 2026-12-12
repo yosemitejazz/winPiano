@@ -21,6 +21,11 @@ final class SettingsWindow {
         piano.observe { [weak self] c in
             if c == .midi, self?.tab == 0 { self?.show(tab: 0) }
         }
+        // Rebuild the open tab when the theme changes (card fills, the Ko-fi badge).
+        Theme.shared.onChange { [weak self] in
+            guard let self, self.window != nil else { return }
+            self.show(tab: self.tab)
+        }
     }
 
     static let aboutTab = 4
@@ -301,23 +306,46 @@ final class SettingsWindow {
 // MARK: - About
 
 extension SettingsWindow {
-    fileprivate func aboutTab() -> StackPanel {
-        let icon = Image()
-        icon.width = 96
-        icon.height = 96
-        let file = (AppPaths.exeDirectory + "\\winPiano.png").replacingOccurrences(of: "\\", with: "/")
-        if FileManager.default.fileExists(atPath: AppPaths.exeDirectory + "\\winPiano.png") {
-            icon.source = BitmapImage(Uri("file:///" + file))
+    // An image shipped next to winPiano.exe (Assets/*.png, copied by Scripts/package.ps1).
+    fileprivate func bundledImage(_ fileName: String, width: Double) -> Image {
+        let image = Image()
+        image.width = width
+        let path = AppPaths.exeDirectory + "\\" + fileName
+        if FileManager.default.fileExists(atPath: path) {
+            image.source = BitmapImage(Uri("file:///" + path.replacingOccurrences(of: "\\", with: "/")))
         }
+        return image
+    }
+
+    fileprivate func aboutTab() -> StackPanel {
+        let icon = bundledImage("winPiano.png", width: 96)
+        icon.height = 96
         setName(icon, "winPiano icon")
         let name = label("winPiano", size: 28, weight: Weight.bold)
         name.fontFamily = FontFamily("Segoe UI Variable Display")
+
+        // The Ko-fi badge from macPiano's About window, in the theme's version.
+        let kofi = HyperlinkButton()
+        kofi.content = bundledImage(Theme.shared.isDark ? "kofi-dark.png" : "kofi-light.png", width: 220)
+        kofi.navigateUri = Uri("https://ko-fi.com/yosemitejazz")
+        kofi.padding = inset(0, 0, 0, 0)
+        kofi.margin = inset(0, 8, 0, 0)
+        setName(kofi, "Support me on Ko-fi")
+        setTip(kofi, "ko-fi.com/yosemitejazz")
+
+        let disclaimer = caption("winPiano is a for-fun project, so some things might not work as expected or might have bugs.")
+        disclaimer.textWrapping = .wrap
+        disclaimer.textAlignment = .center
+        disclaimer.maxWidth = 360
+
         let lines: [FrameworkElement] = [
             icon, name,
             label("Version " + WinPianoCore.version),
             caption("Made using Claude"),
             caption("A spin-off of macPiano"),
             caption("winPiano won't be updated."),
+            disclaimer,
+            kofi,
         ]
         for e in lines { e.horizontalAlignment = .center }
         let page = stack(true, spacing: 8, lines)
