@@ -332,12 +332,16 @@ final class MainWindow {
         let frame = appWindow.size.height - appWindow.clientSize.height
         let outer = client + frame
         guard let presenter = appWindow.presenter as? OverlappedPresenter else { return }
-        if presenter.state == .maximized || appWindow.size.height == outer { return }
-        presenter.preferredMinimumHeight = nil
-        presenter.preferredMaximumHeight = nil
-        try? appWindow.resize(UWP.SizeInt32(width: appWindow.size.width, height: outer))
+        if presenter.state == .maximized { return }
+        if appWindow.size.height != outer {
+            presenter.preferredMinimumHeight = nil
+            presenter.preferredMaximumHeight = nil
+            SystemMenu.lockedHeight = 0
+            try? appWindow.resize(UWP.SizeInt32(width: appWindow.size.width, height: outer))
+        }
         presenter.preferredMinimumHeight = outer
         presenter.preferredMaximumHeight = outer
+        SystemMenu.lockedHeight = outer
     }
 }
 

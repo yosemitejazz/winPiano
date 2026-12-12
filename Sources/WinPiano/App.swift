@@ -121,6 +121,8 @@ enum SystemMenu {
     static let about: UINT_PTR = 0x1010
     static let settings: UINT_PTR = 0x1020
     static let reset: UINT_PTR = 0x1030
+    // The main window's fixed outer height (0 = not set yet); only its width can be dragged.
+    static var lockedHeight: Int32 = 0
 
     private static let proc: SUBCLASSPROC = { hwnd, msg, wParam, lParam, _, _ in
         if msg == MIDIInput.message { MIDIInput.deliver(wParam); return 0 }
@@ -131,6 +133,22 @@ enum SystemMenu {
             case reset: WinPianoApp.shared.resetInput(); return 0
             default: break
             }
+        }
+        if lockedHeight > 0, msg == UINT(WM_NCHITTEST) {
+            // Top and bottom edges don't resize; corners resize the width only.
+            let hit = DefSubclassProc(hwnd, msg, wParam, lParam)
+            switch Int32(hit) {
+            case HTTOP, HTBOTTOM: return LRESULT(HTBORDER)
+            case HTTOPLEFT, HTBOTTOMLEFT: return LRESULT(HTLEFT)
+            case HTTOPRIGHT, HTBOTTOMRIGHT: return LRESULT(HTRIGHT)
+            default: return hit
+            }
+        }
+        if lockedHeight > 0, msg == UINT(WM_GETMINMAXINFO), let info = UnsafeMutablePointer<MINMAXINFO>(bitPattern: UInt(bitPattern: Int(lParam))) {
+            let result = DefSubclassProc(hwnd, msg, wParam, lParam)
+            info.pointee.ptMinTrackSize.y = LONG(lockedHeight)
+            info.pointee.ptMaxTrackSize.y = LONG(lockedHeight)
+            return result
         }
         return DefSubclassProc(hwnd, msg, wParam, lParam)
     }
