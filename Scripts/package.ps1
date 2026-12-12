@@ -13,19 +13,20 @@ $dist = Join-Path $root 'dist'
 New-Item -ItemType Directory -Force $dist | Out-Null
 
 if (-not $env:SDKROOT) { $env:SDKROOT = [Environment]::GetEnvironmentVariable('SDKROOT', 'User') }
-$kits = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64" | Sort-Object Name | Select-Object -Last 1
-$makeappx = Join-Path $kits.FullName 'makeappx.exe'
-$signtool = Join-Path $kits.FullName 'signtool.exe'
+$makeappx = (Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" | Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1).FullName
+$signtool = Join-Path (Split-Path $makeappx) "signtool.exe"
 $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
 $crtRoot = Get-ChildItem "$vs\VC\Redist\MSVC\14.*" -Directory | Sort-Object Name | Select-Object -Last 1
 
 foreach ($a in $Arch) {
     $triple = @{ x64 = 'x86_64-unknown-windows-msvc'; arm64 = 'aarch64-unknown-windows-msvc' }[$a]
-    Write-Host "== $a: building"
+    Write-Host "== $($a): building"
     Push-Location $root
-    swift build -c release --build-system native --triple $triple --static-swift-stdlib --scratch-path ".build-$a"
+    # Through cmd so swift's warnings on stderr don't count as PowerShell errors.
+    $flags = "-c release --build-system native --triple $triple --static-swift-stdlib --scratch-path .build-$a"
+    cmd /c "swift build $flags 2>&1" | Out-Host
     if ($LASTEXITCODE) { throw "swift build failed for $a" }
-    $bin = (swift build -c release --build-system native --triple $triple --static-swift-stdlib --scratch-path ".build-$a" --show-bin-path).Trim()
+    $bin = (cmd /c "swift build $flags --show-bin-path 2>nul" | Select-Object -Last 1).Trim()
     Pop-Location
 
     $stage = Join-Path $dist "stage-$a"
